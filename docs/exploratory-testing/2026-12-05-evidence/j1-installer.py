@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """J1: drive install.sh through its supported interface (fake gh, throwaway npm repo)."""
 import json, os, shutil, subprocess, sys, tempfile
-ROOT = "/Users/jonathanbaldie/Code-2/github.com/jonbaldie/software-factory"
+ROOT = os.environ.get("FACTORY_ROOT") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 ET = os.environ["ET"]
 LOG = open(os.path.join(ET, "evidence", "j1-installer.log"), "w")
 def P(*a): print(*a, file=LOG); print(*a)

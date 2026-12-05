@@ -12,8 +12,9 @@ the fetched `origin/main`. Toolchain, commit and scratch layout are in
 live in [2026-12-05-evidence](2026-12-05-evidence/).
 
 The sandbox had no open PRs and its recent runs were all completed
-successfully. This pass did not reserve the sandbox, change its
-settings, or spend model credit; no live workflow run was started.
+successfully ([preflight.txt](2026-12-05-evidence/preflight.txt)). This
+pass did not reserve the sandbox, change its settings, or spend model
+credit; no live workflow run was started.
 
 Pre-existing local state (untracked `.bugrun/` and
 `tests/__pycache__/`) was left untouched. All scratch files were
@@ -104,7 +105,8 @@ were rejected with `error_structured_output`, while `error` /
 `error_during_execution` and over-budget produced
 `error_max_budget_usd`. A ```` ```json ```` opener inside a string
 value and unicode-escaped answers parsed correctly; CRLF fences
-worked; the result line was always the last transcript line.
+worked; in the valid-answer case the result line was the last
+transcript line and parsed as JSON.
 
 Observations (not bugs): extra keys the schema does not declare are
 accepted and forwarded (`additionalProperties` is not enforced), and
@@ -130,11 +132,12 @@ rather than filed.
 - `install.sh --ref` (tarball download through `gh api`) and real
   `gh` reads were not exercised; the fake `gh` cannot establish
   them.
-- The `labels.py` workflow-label suite was run once; it exceeded a
-  300-second wait and was still running on rerun. This pass changed
-  no workflow or helper, so the suite is not required evidence; its
-  partial output (100+ scenarios ok, no failure before the wait
-  expired) is not claimed as a full pass. Rerun it when changing
+- Live GitHub behaviour (permissions, label triggers, Actions
+  queueing) was not observed; all drivers used fake `gh`/`pi`.
+  The `labels.py` workflow-label suite was also run in full:
+  239 passed, 0 failed ([labels-suite.log](2026-12-05-evidence/labels-suite.log)).
+  It took about 30 minutes on the author's machine and exceeded a
+  300-second wait on the first attempt. Rerun it when changing
   workflows or `ticket.jq`.
 
 ## Limits and cleanup
@@ -148,8 +151,13 @@ the repo root with Python, Node, Git and jq:
 
 ```sh
 scratch=$(mktemp -d "$TMPDIR/et.XXXXXX")
-export ET="$scratch" PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$scratch/evidence"
+cp docs/exploratory-testing/2026-12-05-evidence/fake-gh-*.py "$scratch/"
+export ET="$scratch" FACTORY_ROOT="$PWD" PYTHONDONTWRITEBYTECODE=1
 python3 docs/exploratory-testing/2026-12-05-evidence/j1-installer.py
 python3 docs/exploratory-testing/2026-12-05-evidence/j2-scout.py
 python3 docs/exploratory-testing/2026-12-05-evidence/j3-pi.py
 ```
+
+(Run it as written; the drivers derive the repo root from
+`$FACTORY_ROOT` and read/write only under `$ET`.)
