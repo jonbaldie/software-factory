@@ -1,0 +1,56 @@
+exit 0
+
+
+SUMMARY:
+## 🔭 Scouted TODOs
+- Skipped blank TODO at blank.js:1 (no text).
+- Skipped blank TODO at blank2.js:1 (no text).
+- Filed https://github.com/fixture/demo/issues/101: block work
+- Couldn't parse broken.js; using line-by-line detection, which may misclassify TODOs.
+- Filed https://github.com/fixture/demo/issues/102: fallback work
+- Skipped TODO in a string at broken.js:3.
+- Filed https://github.com/fixture/demo/issues/103: colon file work
+- Filed https://github.com/fixture/demo/issues/104: crlf work
+- Already filed: already filed
+- Filed https://github.com/fixture/demo/issues/105: interpolation work
+- Skipped TODO in a string at jsx.jsx:1.
+- Filed https://github.com/fixture/demo/issues/106: jsx block work
+- Filed https://github.com/fixture/demo/issues/107: line no space
+- Filed https://github.com/fixture/demo/issues/108: html work
+- Filed https://github.com/fixture/demo/issues/109: plain work
+- Filed https://github.com/fixture/demo/issues/110: python work
+- Filed https://github.com/fixture/demo/issues/111: text work
+- Filed https://github.com/fixture/demo/issues/112: inside python string"
+- Skipped TODO in a string at regex.js:1.
+- Filed https://github.com/fixture/demo/issues/113: spaced file work
+- Skipped TODO in a string at str.js:1.
+- Skipped TODO in a string at str2.js:1.
+- Skipped TODO in a string at tmpl.js:1.
+
+CREATED: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+DISPATCHED: [['workflow', 'run', 'factory-triage.yml', '-f', 'issue=101'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=102'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=103'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=104'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=105'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=106'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=107'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=108'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=109'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=110'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=111'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=112'], ['workflow', 'run', 'factory-triage.yml', '-f', 'issue=113']]
+PASS scout: exit 0
+PASS filed: 'plain work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'python work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'text work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'interpolation work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'jsx block work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'block work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'line no space' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'crlf work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'fallback work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'html work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'spaced file work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS filed: 'colon file work' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'in a double-quoted string' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'in a single-quoted string' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'in a template literal' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'in a regex' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'in jsx text' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'in a broken file' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'markdown example' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'github dir' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS skip: 'already filed' :: ['block work', 'fallback work', 'colon file work', 'crlf work', 'interpolation work', 'jsx block work', 'line no space', 'html work', 'plain work', 'python work', 'text work', 'inside python string"', 'spaced file work']
+PASS no blank-titled issues
+PASS pystr files as documented (non-JS strings filed, title keeps trailing quote) :: ['python work', 'inside python string"']
+PASS each filed issue dispatched triage exactly once :: created=13 dispatched=13

@@ -1,0 +1,16 @@
+PASS plain valid :: want=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': []}) got=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': []})
+PASS bare fence rejected :: want=(error_structured_output,None) got=(error_structured_output,None)
+PASS extra keys accepted :: want=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': [], 'extra': 'x'}) got=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': [], 'extra': 'x'})
+PASS enum case-sensitive :: want=(error_structured_output,None) got=(error_structured_output,None)
+PASS null string rejected :: want=(error_structured_output,None) got=(error_structured_output,None)
+PASS null array rejected :: want=(error_structured_output,None) got=(error_structured_output,None)
+PASS empty summary accepted :: want=(success,{'verdict': 'approve', 'summary': '', 'required_changes': []}) got=(success,{'verdict': 'approve', 'summary': '', 'required_changes': []})
+PASS unicode-escaped answer :: want=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': []}) got=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': []})
+PASS json-opener inside string :: want=(success,{'verdict': 'approve', 'summary': 'see ```json\nhi', 'required_changes': []}) got=(success,{'verdict': 'approve', 'summary': 'see ```json\nhi', 'required_changes': []})
+PASS earlier message JSON ignored :: want=(error_structured_output,None) got=(error_structured_output,None)
+PASS error stopReason fails run :: want=(error_during_execution,None) got=(error_during_execution,None)
+PASS aborted stopReason fails run :: want=(error_during_execution,None) got=(error_during_execution,None)
+PASS nonzero exit fails run :: want=(error_during_execution,None) got=(error_during_execution,None)
+PASS over budget -> error_max_budget_usd :: error_max_budget_usd
+PASS result is last transcript line and parses :: {'type': 'result', 'subtype': 'success', 'is_error': False, 'num_turns': 1, 'total_cost_usd': 0.01, 'result': '```json\n{"verdict": "approve", "summary": "ok", "required_changes": []}\n```', 'structur
+PASS CRLF fences :: want=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': []}) got=(success,{'verdict': 'approve', 'summary': 'ok', 'required_changes': []})
