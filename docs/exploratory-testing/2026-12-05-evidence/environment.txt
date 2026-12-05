@@ -1,0 +1,9 @@
+commit: e5cf88f893de97d3892a09bebce2ea13654a3784
+date: 2026-12-05
+node: v26.13.1
+npm: 11.20.0
+python: Python 3.14.10
+uv: uv 0.9.29 (1f1321d84 2026-02-03)
+git: git version 2.42.1
+jq: jq-1.8.2
+scratch: (see /Users/jonathanbaldie/.fleet/events/scratch/f1a3b3e9519c2c4fa4cb56febd65a7adc0e43dd6ce174f97ea28bd75d69b0291/et.XXXXXX harness)

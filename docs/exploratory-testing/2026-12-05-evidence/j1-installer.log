@@ -1,0 +1,181 @@
+exit 0
+Installing the software factory into fixture/demo from /Users/jonathanbaldie/Code-2/github.com/jonbaldie/software-factory
+
+Files
+  added      .github/factory/bug.md
+  added      .github/factory/enhancement.md
+  added      .github/factory/fix.md
+  added      .github/factory/implement.md
+  added      .github/factory/prompt.sh
+  added      .github/factory/protected-tree.sh
+  added      .github/factory/review.md
+  added      .github/factory/scout-js.py
+  added      .github/factory/scout-parse.cjs
+  added      .github/factory/scout.sh
+  added      .github/factory/test-command.sh
+  added      .github/factory/ticket.jq
+  added      .github/factory/triage.md
+  added      .github/factory/vendor/LICENSE-babel.txt
+  added      .github/factory/vendor/babel-parser.cjs
+  added      .github/workflows/factory-fix.yml
+  added      .github/workflows/factory-implement.yml
+  added      .github/workflows/factory-review-push.yml
+  added      .github/workflows/factory-review.yml
+  added      .github/workflows/factory-scout.yml
+  added      .github/workflows/factory-triage.yml
+
+Labels
+  needs-triage
+  needs-info
+  ready-for-agent
+  ready-for-human
+  wontfix
+  agent:working
+  agent:review
+  agent:changes-requested
+  agent:approved
+  agent:failed
+  agent:wip
+  bug
+  enhancement
+
+Actions
+  already allowed to create and approve pull requests
+
+Variables
+  FACTORY_TEST_COMMAND = npm test
+  FACTORY_SETUP_COMMAND = npm ci
+  FACTORY_MERGE (off, so you merge approved PRs)
+
+Secrets
+  the agent's API key is set
+
+Next
+  1. Review the changes and commit them. Then push them to the default branch, or merge them in a pull request
+     if the branch is protected. The workflows only run from the default branch.
+  2. Add the needs-triage label to an issue, or ready-for-agent to a fully specified one.
+
+
+PASS fresh: exit 0
+PASS fresh: FACTORY_TEST_COMMAND=npm test :: {'FACTORY_TEST_COMMAND': 'npm test', 'FACTORY_SETUP_COMMAND': 'npm ci'}
+PASS fresh: FACTORY_SETUP_COMMAND=npm ci :: {'FACTORY_TEST_COMMAND': 'npm test', 'FACTORY_SETUP_COMMAND': 'npm ci'}
+PASS fresh: scout workflow copied byte-for-byte
+exit 0
+Installing the software factory into fixture/demo from /Users/jonathanbaldie/Code-2/github.com/jonbaldie/software-factory
+
+Files
+  unchanged  .github/factory/bug.md
+  unchanged  .github/factory/enhancement.md
+  unchanged  .github/factory/fix.md
+  unchanged  .github/factory/implement.md
+  unchanged  .github/factory/prompt.sh
+  unchanged  .github/factory/protected-tree.sh
+  unchanged  .github/factory/review.md
+  unchanged  .github/factory/scout-js.py
+  unchanged  .github/factory/scout-parse.cjs
+  unchanged  .github/factory/scout.sh
+  unchanged  .github/factory/test-command.sh
+  unchanged  .github/factory/ticket.jq
+  unchanged  .github/factory/triage.md
+  unchanged  .github/factory/vendor/LICENSE-babel.txt
+  unchanged  .github/factory/vendor/babel-parser.cjs
+  unchanged  .github/workflows/factory-fix.yml
+  unchanged  .github/workflows/factory-implement.yml
+  unchanged  .github/workflows/factory-review-push.yml
+  unchanged  .github/workflows/factory-review.yml
+  unchanged  .github/workflows/factory-scout.yml
+  unchanged  .github/workflows/factory-triage.yml
+
+Labels
+  needs-triage
+  needs-info
+  ready-for-agent
+  ready-for-human
+  wontfix
+  agent:working
+  agent:review
+  agent:changes-requested
+  agent:approved
+  agent:failed
+  agent:wip
+  bug
+  enhancement
+
+Actions
+  already allowed to create and approve pull requests
+
+Variables
+  FACTORY_TEST_COMMAND = npm test
+  FACTORY_SETUP_COMMAND = npm ci
+  FACTORY_MERGE (off, so you merge approved PRs)
+
+Secrets
+  the agent's API key is set
+
+Next
+  1. Review the changes and commit them. Then push them to the default branch, or merge them in a pull request
+     if the branch is protected. The workflows only run from the default branch.
+  2. Add the needs-triage label to an issue, or ready-for-agent to a fully specified one.
+
+
+disable exit 0 thub/workflows/factory-scout.yml
+  unchanged  .github/workflows/factory-triage.yml
+
+Labels
+  needs-triage
+  needs-info
+  ready-for-agent
+  ready-for-human
+  wontfix
+  agent:working
+  agent:review
+  agent:changes-requested
+  agent:approved
+  agent:failed
+  agent:wip
+  bug
+  enhancement
+
+Actions
+  already allowed to create and approve pull requests
+
+Variables
+  FACTORY_TEST_COMMAND = npm test
+  FACTORY_SETUP_COMMAND (none)
+  FACTORY_MERGE (off, so you merge approved PRs)
+
+Secrets
+  the agent's API key is set
+
+Next
+  1. Review the changes and commit them. Then push them to the default branch, or merge them in a pull request
+     if the branch is protected. The workflows only run from the default branch.
+  2. Add the needs-triage label to an issue, or ready-for-agent to a fully specified one.
+
+PASS disable: exit 0
+PASS disable: SETUP_COMMAND deleted :: {'FACTORY_TEST_COMMAND': 'npm test', 'FACTORY_SETUP_DISABLED': 'true'}
+PASS disable: SETUP_DISABLED=true :: {'FACTORY_TEST_COMMAND': 'npm test', 'FACTORY_SETUP_DISABLED': 'true'}
+PASS disable: output says SETUP_COMMAND (none)
+PASS disable: output does NOT mention persistence/disabled marker :: output omits the marker -> usability note
+PASS reinstall: exit 0 and disabled persists (no npm ci resurrected) :: {'FACTORY_TEST_COMMAND': 'npm test', 'FACTORY_SETUP_DISABLED': 'true'}
+PASS re-enable: exit 0, setup back, disabled marker deleted :: {'FACTORY_TEST_COMMAND': 'npm test', 'FACTORY_SETUP_COMMAND': 'npm ci'}
+PASS symlink: exit 1 :: Installing the software factory into fixture/demo from /Users/jonathanbaldie/Code-2/github.com/jonbaldie/software-factory
+install.sh: .github/factory/review.md is a symlink, so installing would write through it. Replace it with a regular file or directory and rerun. Nothing was changed.
+
+PASS symlink: refusal names the symlink and retry :: Installing the software factory into fixture/demo from /Users/jonathanbaldie/Code-2/github.com/jonbaldie/software-factory
+install.sh: .github/factory/review.md is a symlink, so installing would write through it. Replace it with a regular file or directory and rerun. Nothing was changed.
+
+PASS symlink: shared file + other files unchanged
+PASS symlink: retry after removing link succeeds, regular file restored
+PASS read-fail: exit nonzero :: exit=1
+PASS read-fail: message says nothing was changed
+PASS read-fail: files unchanged
+PASS no-pkg: exit 1 clean die :: install.sh: couldn't detect how to run your tests. Rerun with --test-command 'your test command'.
+
+PASS no-pkg: no .github written
+PASS detect-num-test: falls back to clean die (no false npm test) :: exit=1 vars={}
+PASS detect-ws-test: falls back to clean die (no false npm test) :: exit=1 vars={}
+PASS detect-array-test: falls back to clean die (no false npm test) :: exit=1 vars={}
+PASS usage: unknown flag exit 2 + usage
+PASS usage: missing value dies
+PASS usage: --help exit 0
