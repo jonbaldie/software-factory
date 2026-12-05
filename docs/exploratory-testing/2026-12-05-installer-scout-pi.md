@@ -21,6 +21,21 @@ Pre-existing local state (untracked `.bugrun/` and
 created with `mktemp -d "$TMPDIR/et.XXXXXX"` and kept there; the
 evidence copies above are the published report artifacts.
 
+## Deviation: scratch pointer outside the scratch directory
+
+The first run invocation wrote a one-line pointer file
+(`echo "$ET_SCRATCH" > "$TMPDIR/et-scratch-path.txt"`) directly under
+`$TMPDIR`, outside the `et.XXXXXX` scratch directory. The pointer was
+removed before landing (verified: no `et-scratch-path.txt` under
+`$TMPDIR`, no `et.*` directories left after cleanup). This section is
+the required documentation of that deviation.
+
+Affected checks were rerun entirely inside a fresh
+`mktemp -d "$TMPDIR/et.XXXXXX"` scratch directory (pointer file kept
+inside it, all fixtures and logs under it): install suite (all
+passed), pi suite (22/22), J1 26/26, J2 25/25, J3 16/16. The
+rerun logs are the published evidence copies.
+
 ## Journey 1: install and update the factory
 
 Goal: a user installs the factory into their repo, reinstalls it, and
