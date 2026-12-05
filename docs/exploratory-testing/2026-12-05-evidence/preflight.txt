@@ -4,5 +4,45 @@
 ## sandbox last 5 runs
 [{"conclusion":"success","displayTitle":"Factory 4 · Scout","status":"completed"},{"conclusion":"success","displayTitle":"Factory 4 · Scout","status":"completed"},{"conclusion":"success","displayTitle":"Factory 4 · Scout","status":"completed"},{"conclusion":"success","displayTitle":"Factory 4 · Scout","status":"completed"},{"conclusion":"success","displayTitle":"Factory 4 · Scout","status":"completed"}]
 
-## factory issues (state,title)
-[{"number":103,"state":"CLOSED","title":"Review and fix still run the agent on a PR whose linked issue is closed"},{"number":97,"state":"CLOSED","title":"Scout files issues from multiline JavaScript template literals"},{"number":96,"state":"OPEN","title":"Scout rescans the full issue-title history for every TODO"},{"number":95,"state":"OPEN","title":"Scout rescans long JavaScript lines quadratically (cubically with repeated markers)"},{"number":90,"state":"CLOSED","title":"Hide protected .github tree checks behind one guard with explicit stage baselines"},{"number":89,"state":"CLOSED","title":"Run test commands through one helper so implement and review agree on failure"},{"number":79,"state":"CLOSED","title":"Reinstall restores npm ci after setup was explicitly disabled"},{"number":78,"state":"CLOSED","title":"Scout files work requests from TODO markers inside JavaScript string literals"},{"number":77,"state":"CLOSED","title":"The fix stage always fails on a PR whose branch already changes .github/, after running the agent"},{"number":76,"state":"CLOSED","title":"The scout files a duplicate ticket once a TODO's issue falls past the 1000 newest"},{"number":75,"state":"OPEN","title":"Hand off between stages through one helper that owns the label, the dispatch and the retry"},{"number":67,"state":"CLOSED","title":"Scout files Markdown documentation examples from .markdown and uppercase extensions"},{"number":66,"state":"CLOSED","title":"Installer test detection accepts non-scripts and rejects valid scripts.test JSON"},{"number":65,"state":"CLOSED","title":"Implementation failure comment prescribes a no-op retry when review dispatch fails"},{"number":64,"state":"CLOSED","title":"Implementation still runs and creates a PR for a closed issue"},{"number":63,"state":"CLOSED","title":"Installer overwrites a shared file through an installed prompt symlink"},{"number":62,"state":"CLOSED","title":"Reinstall silently overwrites saved commands when variable reads fail"},{"number":61,"state":"CLOSED","title":"Failure saving skips the workflow's own completed commit after a failed push"},{"number":59,"state":"OPEN","title":"Unify failure diagnostics and WIP saving between implement and fix"},{"number":58,"state":"OPEN","title":"Consolidate PR head validation and race invalidation into a shared guard"},{"number":57,"state":"CLOSED","title":"Extract scout TODO discovery and ticket formatting behind a dedicated helper"},{"number":52,"state":"CLOSED","title":"Scout titles keep the comment closer and code after a mid-line block comment, such as JSX {/* */}"},{"number":51,"state":"CLOSED","title":"Scout ticket links break when the file name contains a space"},{"number":50,"state":"CLOSED","title":"Re-triaging a paused ready-for-agent issue never starts implementation"},{"number":43,"state":"CLOSED","title":"The scout files a ticket titled 'Binary file X matches' for a binary file containing TODO(factory):"},{"number":42,"state":"CLOSED","title":"Scout ticket links br
+## factory issues (number,state,title)
+103 CLOSED Review and fix still run the agent on a PR whose linked issue is closed
+97 CLOSED Scout files issues from multiline JavaScript template literals
+96 OPEN Scout rescans the full issue-title history for every TODO
+95 OPEN Scout rescans long JavaScript lines quadratically (cubically with repeated markers)
+90 CLOSED Hide protected .github tree checks behind one guard with explicit stage baselines
+89 CLOSED Run test commands through one helper so implement and review agree on failure
+79 CLOSED Reinstall restores npm ci after setup was explicitly disabled
+78 CLOSED Scout files work requests from TODO markers inside JavaScript string literals
+77 CLOSED The fix stage always fails on a PR whose branch already changes .github/, after running the agent
+76 CLOSED The scout files a duplicate ticket once a TODO's issue falls past the 1000 newest
+75 OPEN Hand off between stages through one helper that owns the label, the dispatch and the retry
+67 CLOSED Scout files Markdown documentation examples from .markdown and uppercase extensions
+66 CLOSED Installer test detection accepts non-scripts and rejects valid scripts.test JSON
+65 CLOSED Implementation failure comment prescribes a no-op retry when review dispatch fails
+64 CLOSED Implementation still runs and creates a PR for a closed issue
+63 CLOSED Installer overwrites a shared file through an installed prompt symlink
+62 CLOSED Reinstall silently overwrites saved commands when variable reads fail
+61 CLOSED Failure saving skips the workflow's own completed commit after a failed push
+59 OPEN Unify failure diagnostics and WIP saving between implement and fix
+58 OPEN Consolidate PR head validation and race invalidation into a shared guard
+57 CLOSED Extract scout TODO discovery and ticket formatting behind a dedicated helper
+52 CLOSED Scout titles keep the comment closer and code after a mid-line block comment, such as JSX {/* */}
+51 CLOSED Scout ticket links break when the file name contains a space
+50 CLOSED Re-triaging a paused ready-for-agent issue never starts implementation
+43 CLOSED The scout files a ticket titled 'Binary file X matches' for a binary file containing TODO(factory):
+42 CLOSED Scout ticket links break when the file name contains a colon
+41 CLOSED A TODO(factory): with no text stops the scout from filing every later TODO
+40 CLOSED The implement stage opens a PR when the agent commits its own edit under .github/
+38 CLOSED Scout ticket titles keep the comment's closing */ or -->, and a carriage return from CRLF files
+37 CLOSED The scout files a new ticket every time a TODO with no space after the colon moves
+33 CLOSED The scout's factory report shows at most 30 for each queue
+32 CLOSED The scout files a duplicate ticket when the same TODO text appears twice in one run
+31 CLOSED The pi harness rejects a valid answer when a string in it contains three backticks
+30 OPEN Put the 'assigned work belongs to its assignee' check behind one helper
+29 CLOSED Define 'the factory's own review comments' once, instead of three drifting jq filters
+28 CLOSED Build every stage's prompt in one place, so the fixer gets the same method as the reviewer
+26 CLOSED Include verification and cleanup evidence in the initial implementation summary
+9 CLOSED A retried review or fix leaves agent:failed on the PR
+6 CLOSED Anyone can forge a factory review comment on a PR
+3 CLOSED A cancelled or timed-out stage leaves its labels in place
+2 CLOSED Review and fix read their prompts from the PR branch, not the base

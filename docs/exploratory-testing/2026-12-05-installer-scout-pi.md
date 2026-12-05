@@ -114,6 +114,15 @@ an empty free-string field is accepted. All shipped schemas bind
 decision fields to enums, so neither observation can change a stage
 decision.
 
+## Cross-cutting: workflow label suites
+
+The `labels.py` workflow-label suite (triage, scout, implement,
+review and fix jobs against a fake `gh`) was run in full: 239
+passed, 0 failed ([labels-suite.log](2026-12-05-evidence/labels-suite.log)).
+It exceeded a 300-second wait on the first attempt; a rerun
+completed. No workflow changed in this pass, so this is supporting
+evidence. Rerun it when changing workflows or `ticket.jq`.
+
 ## Issues
 
 No confirmed bugs. Searched open issues (#30, #58, #59, #75, #95,
@@ -134,11 +143,6 @@ rather than filed.
   them.
 - Live GitHub behaviour (permissions, label triggers, Actions
   queueing) was not observed; all drivers used fake `gh`/`pi`.
-  The `labels.py` workflow-label suite was also run in full:
-  239 passed, 0 failed ([labels-suite.log](2026-12-05-evidence/labels-suite.log)).
-  It took about 30 minutes on the author's machine and exceeded a
-  300-second wait on the first attempt. Rerun it when changing
-  workflows or `ticket.jq`.
 
 ## Limits and cleanup
 
