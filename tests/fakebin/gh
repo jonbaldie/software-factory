@@ -80,7 +80,9 @@ def add_comment(target, body):
 kind, verb = pos[0], pos[1]
 pr = st["pr"]
 
-if kind == "api" and flags.get("--method") == ["POST"] and verb.endswith(f"/issues/{pr['number']}/comments"):
+if kind == "api" and "/collaborators/" in verb and verb.endswith("/permission"):
+    emit({"permission": st.get("actor_permission", "write")})
+elif kind == "api" and flags.get("--method") == ["POST"] and verb.endswith(f"/issues/{pr['number']}/comments"):
     field = flags["-F"][0]
     if not field.startswith("body=@"):
         fail("fake gh: expected a comment body file")

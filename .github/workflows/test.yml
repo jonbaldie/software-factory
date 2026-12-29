@@ -30,6 +30,9 @@ jobs:
       - name: pi harness
         run: uv run tests/pi.py
 
+      - name: Agent action
+        run: uv run tests/action.py
+
       - name: Installer
         run: uv run tests/install.py
 

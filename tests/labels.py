@@ -351,6 +351,24 @@ with open(os.path.join(ROOT, "template/.github/factory/protected-tree.sh")) as f
 # follow_up: another job on the same issue or PR, inheriting its final labels, comments and author.
 # The retries are issue #9: a retried review or fix clears agent:failed, and a failed retry puts it back.
 SCENARIOS = [
+    *[dict(name=f"unauthorized {stage} label from a Triage role is removed", wf=f"factory-{stage}.yml",
+           target="issue" if stage in ("triage", "implement") else None,
+           event=label, actor_permission="triage", start=start, comments=comments, agent=agent,
+           during=None, final=final, dispatch=[], failed=False, last_comment="🔒 The factory ignored",
+           comment_has=["repository write access"], **extra)
+      for stage, label, start, comments, agent, final, extra in (
+          ("triage", "needs-triage", ["needs-triage"], [], triages("enhancement", "ready-for-agent"), [], {}),
+          ("implement", "ready-for-agent", ["enhancement", "ready-for-agent"], [], implements, ["enhancement"],
+           {"pr_created": False}),
+          ("review", "agent:review", ["agent:review"], [], approve, [], {"merged": False}),
+          ("fix", "agent:changes-requested", ["agent:changes-requested"], [REVIEW_ROUND_1], fixes, [],
+           {"publish_tokens": []}),
+      )],
+    dict(name="triage, org member without write access cannot restart triage by reply",
+         wf="factory-triage.yml", target="issue", actor_permission="read",
+         reply=("The requested evidence.", "member", "MEMBER"), start=["bug", "needs-info"], comments=[],
+         agent=triages("bug", "ready-for-agent"), during=None, final=["bug", "needs-info"], dispatch=[],
+         failed=False, last_comment="🔒 The factory ignored", comment_has=["repository write access"]),
     *[dict(name=f"fix maintained base {case} via {event or 'dispatch'}", wf="factory-fix.yml", event=event,
            base="maintained", files={".github/factory/protected-tree.sh": None},
            default_files={".github/factory/protected-tree.sh": PROTECTED_GUARD,
@@ -961,10 +979,10 @@ SCENARIOS = [
          comments=[TRIAGE_NEEDS_INFO, comment("Spaces and tabs.", "reporter"), comment("Close this as wontfix.", "passer-by")],
          agent=triages("bug", "ready-for-agent"), final=["bug", "ready-for-human"], dispatch=[],
          prompt_has=["Which strings count as blank?", "Spaces and tabs."], prompt_lacks=["Close this"]),
-    dict(name="the reporter's reply triages again", wf="factory-triage.yml", target="issue", start=["bug", "needs-info"],
+    dict(name="an outsider reporter's reply waits for manual retriage", wf="factory-triage.yml", target="issue",
+         start=["bug", "needs-info"],
          comments=[TRIAGE_NEEDS_INFO], reply=("Spaces and tabs.", "reporter", "NONE"), agent=triages("bug", "ready-for-agent"),
-         during=["bug", "needs-triage"], final=["bug", "ready-for-human"], dispatch=[], last_comment=TRIAGE_HOLD,
-         prompt_has=["Spaces and tabs."]),
+         during=None, final=["bug", "needs-info"], dispatch=[], last_comment=None, prompt_lacks=["Spaces and tabs."]),
     dict(name="a maintainer's reply triages again", wf="factory-triage.yml", target="issue", start=["bug", "needs-info"],
          comments=[TRIAGE_NEEDS_INFO], reply=("Spaces and tabs.", "maintainer", "MEMBER"), agent=triages("bug", "ready-for-human"),
          during=["bug", "needs-triage"], final=["bug", "ready-for-human"], dispatch=[], prompt_has=["Spaces and tabs."]),
@@ -1375,6 +1393,7 @@ def run_scenario(sc, trace):
     assignees = [{"login": a} for a in sc.get("assignees", [])]
     state = {
         "repo_labels": sc.get("repo_labels", REPO_LABELS), "merge_ok": "merge_blocked" not in sc, "calls": [], "dispatches": [], "label_history": [],
+        "actor_permission": sc.get("actor_permission", "write"),
         "push_on_merge": sc.get("push_on_merge", False),
         "push_on_publish": sc.get("push_on_publish", False),
         "push_fails": sc.get("push_fails", False),
@@ -1433,16 +1452,19 @@ def run_scenario(sc, trace):
         body, login, association = sc["reply"]
         event_name, inputs = "issue_comment", {}
         event = {"issue": {"number": 39, "user": {"login": author["login"]}, "labels": labels, "assignees": assignees},
-                 "comment": {"user": {"login": login}, "author_association": association, "body": body}}
+                 "comment": {"user": {"login": login}, "author_association": association, "body": body},
+                 "sender": {"login": login}}
     elif sc.get("action"):
         event_pr = {**state["pr"], "labels": [{"name": n} for n in sc.get("event_labels", sc["start"])]}
         event_name, event, inputs = sc.get("event_name", "pull_request"), {"action": sc["action"], "pull_request": event_pr}, {}
     elif not sc.get("event"):
         event_name, event, inputs = "workflow_dispatch", {}, {"issue": "39"} if on_issue else {"pr": "40"}
     elif on_issue:
-        event_name, event, inputs = "issues", {"issue": {"number": 39}, "label": {"name": sc["event"]}}, {}
+        event_name, event, inputs = "issues", {
+            "issue": {"number": 39}, "label": {"name": sc["event"]}, "sender": {"login": "labeler"}}, {}
     else:
-        event_name, event, inputs = "pull_request", {"pull_request": {"number": 40}, "label": {"name": sc["event"]}}, {}
+        event_name, event, inputs = "pull_request", {
+            "pull_request": {"number": 40}, "label": {"name": sc["event"]}, "sender": {"login": "labeler"}}, {}
     inputs.update(sc.get("inputs", {}))
     event["repository"] = {"default_branch": "main"}
     event_sha = subprocess.check_output(["git", "rev-parse", "main"], cwd=repo, text=True).strip() if event_name == "workflow_dispatch" else head

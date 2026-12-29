@@ -93,7 +93,7 @@ Agents make routine implementation decisions themselves and record them in the P
 | `enhancement` | Builds one behaviour at a time: writes a failing test through a public interface, then implements enough code to pass it. |
 | Neither | Follows the general implementation instructions and runs your tests. |
 
-If both labels are present, `bug` takes precedence. If the agent cannot reproduce a reported bug, it posts what it tried and the evidence it needs, replaces `ready-for-agent` with `needs-info`, and finishes successfully without opening a PR. A reply from the reporter or a maintainer sends the issue back to triage with the diagnostic report and the new information. Triage then decides whether implementation can resume. Any work saved by an earlier failed attempt stays available through `agent:wip`.
+If both labels are present, `bug` takes precedence. If the agent cannot reproduce a reported bug, it posts what it tried and the evidence it needs, replaces `ready-for-agent` with `needs-info`, and finishes successfully without opening a PR. A reply from someone with repository write, maintain or admin access sends the issue back to triage with the diagnostic report and the new information. After an outside reporter or lower-permission member replies, a writer, maintainer or admin must review the response and re-add `needs-triage`; triage then decides whether implementation can resume. Any work saved by an earlier failed attempt stays available through `agent:wip`.
 
 ## Triage issues
 
@@ -103,12 +103,12 @@ Add `needs-triage` to an issue to have an agent triage it. The triager reads the
 |---|---|---|
 | `ready-for-agent` | A brief for the implementer: summary, current and desired behaviour, interfaces to change, acceptance criteria, and what is out of scope. | Implementation starts. |
 | `ready-for-human` | The same brief, plus the decision you need to make. | You decide, then add `ready-for-agent` or build it yourself. |
-| `needs-info` | What is settled, and questions for the reporter. | A reply from the reporter or a maintainer triages it again. |
+| `needs-info` | What is settled, and questions for the reporter. | A trusted maintainer reply triages it again; an outside report waits for reviewed, manual retriage. |
 | `wontfix` | Where it is already built, or the open issue that covers it. | The issue is closed. |
 
-**A `ready-for-agent` triage starts implementation straight away, so an issue can go from triage to an approved PR with no human reading it, or to a merged one with `FACTORY_MERGE` on.** Triage sets `ready-for-agent` only on issues opened by repository owners, members and collaborators, or by the [scout](#daily-todo-scan). Anyone else's issue gets `ready-for-human`, with a note asking a maintainer to add `ready-for-agent`, which starts implementation and stays through a repeat triage. Only people with triage access or above can add labels, so outside reporters cannot start triage themselves. The factory ships no issue template for this reason: a template that adds `needs-triage` would let anyone who opens an issue start a triage run.
+**A `ready-for-agent` triage starts implementation straight away, so an issue can go from triage to an approved PR with no human reading it, or to a merged one with `FACTORY_MERGE` on.** Triage sets `ready-for-agent` only on issues opened by repository owners, members and collaborators, or by the [scout](#daily-todo-scan). Anyone else's issue gets `ready-for-human`, with a note asking a maintainer to add `ready-for-agent`, which starts implementation and stays through a repeat triage. A label-triggered factory run accepts the label only when its sender has repository **write**, **maintain** or **admin** access; a custom Triage role cannot use the label to spend model credentials. The same check protects triage, implementation, review and fix. Outside reporters cannot start triage by labeling an issue, and the factory ships no issue template that could do so. Replies from outside reporters do not automatically restart triage: after reviewing the reply, a writer, maintainer or admin can re-add `needs-triage`.
 
-The triager also reads comments from the issue's author, so it sees their answers to its questions. Implementation, review and fix read only comments from repository owners, members and collaborators, plus the factory's triage comments and implementation requests for information. A repeat triage replaces the earlier category and state labels.
+The triager also reads comments from the issue's author, so a maintainer-triggered retriage sees their answers to its questions. Implementation, review and fix read only comments from repository owners, members, collaborators and the factory's triage comments and implementation requests for information. A repeat triage replaces the earlier category and state labels.
 
 ## Configuration
 
@@ -168,7 +168,7 @@ Edit the prompts in `.github/factory/` to change how the agents work. Review and
 
 ## Check progress and recover from failures
 
-Issue and PR comments link to the relevant workflow runs. Agent runs provide live logs, a summary with model usage and cost, and a downloadable transcript.
+Issue and PR comments link to the relevant workflow runs. Agent runs provide live logs and a summary with model usage and cost. Raw transcripts stay in runner temp storage and are not uploaded as artifacts, because tool output can contain credentials or other sensitive repository data.
 
 Each review names the commit it tested and checked. New commits on an approved PR clear its approval and queue another review, including when the push introduces merge conflicts. If the PR changes during review, the factory discards the old result and reviews the current code without using a fix round. Automatic merging requires the PR to still have the reviewed commit at its head.
 
@@ -238,7 +238,7 @@ Rerun the installer, review `git diff`, and commit the changes. It overwrites th
 
 Earlier versions merged approved PRs without `FACTORY_MERGE`. To keep that, run `gh variable set FACTORY_MERGE --body true`.
 
-The workflows use `jonbaldie/software-factory/run-agent@v1`. Changes to that version arrive without reinstalling. To pin the runner, replace `@v1` with a specific release tag or commit in each workflow.
+The workflows use `jonbaldie/software-factory/run-agent@v1`. The action installs its agent runtimes from exact package versions and a committed npm lockfile. Changes to the action arrive without reinstalling. To pin the action itself, replace `@v1` with a specific release tag or immutable commit in each workflow.
 
 ## Licence
 

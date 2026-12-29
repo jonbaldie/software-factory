@@ -37,7 +37,21 @@ jobs:
         id: eligible
         env:
           GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
         run: |
+          # A label is available to custom Triage roles, but model credentials are not.
+          # Require the same repository write access that can dispatch this workflow manually.
+          if [ "$GITHUB_EVENT_NAME" = issues ]; then
+            permission=$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" -q .permission)
+            case "$permission" in
+              admin|maintain|write) ;;
+              *)
+                gh issue edit "$ISSUE" --remove-label ready-for-agent
+                gh issue comment "$ISSUE" --body "🔒 The factory ignored the \`ready-for-agent\` label because the labeler does not have repository write access. Ask a repository owner, maintainer or writer to review the ticket and re-add it."
+                exit 0
+                ;;
+            esac
+          fi
           # Read live state: a queued label event or manual dispatch can target an already closed issue.
           state=$(gh issue view "$ISSUE" --json state -q .state)
           if [ "$state" != OPEN ]; then

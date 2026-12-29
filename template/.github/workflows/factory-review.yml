@@ -49,7 +49,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AUTOMATIC: ${{ inputs.automatic || false }}
+          ACTOR: ${{ github.event.sender.login }}
         run: |
+          # A label is available to custom Triage roles, but model credentials are not.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            permission=$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" -q .permission)
+            case "$permission" in
+              admin|maintain|write) ;;
+              *)
+                gh pr edit "$PR" --remove-label agent:review
+                gh pr comment "$PR" --body "🔒 The factory ignored the \`agent:review\` label because the labeler does not have repository write access. Ask a repository owner, maintainer or writer to review the request and re-add it."
+                exit 0
+                ;;
+            esac
+          fi
           pr=$(gh pr view "$PR" --json state,labels)
           if [ "$(jq -r .state <<<"$pr")" != OPEN ]; then exit 0; fi
           # A push handler and a stale reviewer can both queue a replacement. The first one owns the work.

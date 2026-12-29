@@ -138,9 +138,9 @@ main() {
     gh label create "$name" --repo "$repo" --color "$color" --description "$description" --force </dev/null >/dev/null
     echo "  $name"
   done <<'EOF'
-needs-triage|c5def5|Adding this starts the triage agent
+needs-triage|c5def5|A writer adding this starts the triage agent
 needs-info|d876e3|Waiting on reporter for more information
-ready-for-agent|0e8a16|Fully specified. Adding this starts the factory
+ready-for-agent|0e8a16|Fully specified. A writer adding this starts the factory
 ready-for-human|b60205|Requires human implementation
 wontfix|ffffff|Will not be actioned
 agent:working|fbca04|The implementer agent is on it
