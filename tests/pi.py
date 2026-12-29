@@ -111,19 +111,41 @@ with tempfile.TemporaryDirectory() as tmp:
     with open(os.path.join(outside, "secret.txt"), "w") as f:
         f.write("secret")
     os.symlink(outside, os.path.join(workspace, "escape"))
+    file_url_decoy = os.path.join(workspace, "file:", "proc", "self")
+    os.makedirs(file_url_decoy)
+    with open(os.path.join(file_url_decoy, "environ"), "w") as f:
+        f.write("decoy")
+    tilde_decoy = os.path.join(workspace, "~")
+    os.mkdir(tilde_decoy)
+    with open(os.path.join(tilde_decoy, "secret.txt"), "w") as f:
+        f.write("decoy")
     module = Path(os.path.join(ROOT, "run-agent", "workspace-only.mjs")).as_uri()
     script = f"""
-import {{ isWorkspacePath }} from {json.dumps(module)};
+import {{ isProtectedWritePath, isWorkspacePath }} from {json.dumps(module)};
 const cases = [
   [{json.dumps(workspace)}, "inside.txt", true],
   [{json.dumps(workspace)}, "/proc/self/environ", false],
   [{json.dumps(workspace)}, "../outside/secret.txt", false],
   [{json.dumps(workspace)}, "escape/secret.txt", false],
+  [{json.dumps(workspace)}, "file:///proc/self/environ", false],
+  [{json.dumps(workspace)}, "~/secret.txt", false],
 ];
 for (const [root, path, expected] of cases) {{
   const actual = await isWorkspacePath(root, path);
   if (actual !== expected) {{
     console.error(`workspace boundary: ${{path}} = ${{actual}}, expected ${{expected}}`);
+    process.exit(1);
+  }}
+}}
+if (!(await isWorkspacePath({json.dumps(workspace)}, "new-file.txt", true)) ||
+    !(await isWorkspacePath({json.dumps(workspace)}, "new-directory/new-file.txt", true)) ||
+    await isWorkspacePath({json.dumps(workspace)}, "escape/new-file.txt", true)) {{
+  console.error("workspace boundary: write path handling is unsafe");
+  process.exit(1);
+}}
+for (const path of [".git/config", ".github/workflows/private.yml"]) {{
+  if (!(await isProtectedWritePath({json.dumps(workspace)}, path))) {{
+    console.error(`workspace boundary: protected path ${{path}} was allowed`);
     process.exit(1);
   }}
 }}

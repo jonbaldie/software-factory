@@ -33,6 +33,12 @@ jobs:
       - name: Agent action
         run: uv run tests/action.py
 
+      - name: Pinned agent search tools
+        run: |
+          bash run-agent/install-search-tools.sh "$RUNNER_TEMP/factory-search-tools"
+          "$RUNNER_TEMP/factory-search-tools/fd" --version
+          "$RUNNER_TEMP/factory-search-tools/rg" --version
+
       - name: Installer
         run: uv run tests/install.py
 

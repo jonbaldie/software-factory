@@ -1307,7 +1307,7 @@
    "wontfix"
   ],
   "max_rounds": 3,
-  "dispatch_sites": 9,
+  "dispatch_sites": 10,
   "label_roots": {
    "install_force": [
     "needs-triage",
@@ -1345,27 +1345,32 @@
   },
   {
    "site": "template/.github/workflows/factory-review.yml",
-   "line": 204,
+   "line": 247,
    "target": "factory-review.yml"
   },
   {
    "site": "template/.github/workflows/factory-review.yml",
-   "line": 319,
+   "line": 327,
+   "target": "factory-review.yml"
+  },
+  {
+   "site": "template/.github/workflows/factory-review.yml",
+   "line": 442,
    "target": "factory-fix.yml"
   },
   {
    "site": "template/.github/workflows/factory-review.yml",
-   "line": 336,
+   "line": 459,
    "target": "factory-fix.yml"
   },
   {
    "site": "template/.github/workflows/factory-fix.yml",
-   "line": 221,
+   "line": 218,
    "target": "factory-fix.yml"
   },
   {
    "site": "template/.github/workflows/factory-fix.yml",
-   "line": 277,
+   "line": 274,
    "target": "factory-review.yml"
   },
   {

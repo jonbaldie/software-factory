@@ -214,11 +214,11 @@ These are per-run budgets, not a total limit for an issue. pi is stopped after i
 The factory also applies these limits:
 
 - At most two automatic fix rounds, counting merge conflicts; a third rejected review hands the PR to you.
-- The triager and reviewer are configured with read and search tools only. An invalid triage, implementation or review response fails the stage.
+- The triager and reviewer are configured with read and search tools only. The fixer can edit files but cannot run setup, tests or shell commands with model credentials. An invalid triage, implementation, review or fix response fails the stage.
 - Agent project context is disabled. Read-only stages receive trusted base-branch instructions in the prompt and confine file tools to the workspace.
 - Implementation and fix stages reject edits under `.github/`.
 - Workflow steps handle commits and pushes. Checkouts for the agents do not retain GitHub credentials.
-- Review captures its base test and prompt helpers before running pull-request-controlled setup or tests. Those setup and test steps do not receive a GitHub token.
+- Review runs pull-request-controlled setup and tests in a tokenless isolated job. The secret-bearing reviewer receives only the test-log artifact on a fresh runner, and it captures base prompt helpers there without executing project code.
 - Issue comments and human feedback included in prompts are limited to repository owners, members, collaborators, and the factory's triage comments and implementation requests for information. Triage also reads the issue author's comments, and the titles of all open issues, whoever opened them, to spot duplicates.
 - Runs are serialised per issue or PR.
 
@@ -240,7 +240,7 @@ Rerun the installer, review `git diff`, and commit the changes. It overwrites th
 
 Earlier versions merged approved PRs without `FACTORY_MERGE`. To keep that, run `gh variable set FACTORY_MERGE --body true`.
 
-The workflows use `jonbaldie/software-factory/run-agent@v1`. The action installs its agent runtimes from exact package versions and a committed npm lockfile. Changes to the action arrive without reinstalling. To pin the action itself, replace `@v1` with a specific release tag or immutable commit in each workflow.
+The workflows use `jonbaldie/software-factory/run-agent@v1`. The action installs its agent runtimes from exact package versions and a committed npm lockfile. Pi also receives exact, checksum-verified `fd` and `ripgrep` binaries and runs offline, so it cannot resolve mutable tool releases at startup. Changes to the action arrive without reinstalling. To pin the action itself, replace `@v1` with a specific release tag or immutable commit in each workflow.
 
 ## Licence
 

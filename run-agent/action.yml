@@ -66,6 +66,9 @@ runs:
           *) echo "::error::Unknown harness '$HARNESS'. Use pi or claude."; exit 1 ;;
         esac
         npm ci --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH"
+        if [ "$HARNESS" = pi ]; then
+          bash "$GITHUB_ACTION_PATH/install-search-tools.sh" "$RUNNER_TEMP/factory-search-tools"
+        fi
         if [ "$HARNESS" = claude ]; then
           # The pinned package's only required lifecycle step links its locked platform binary.
           node "$GITHUB_ACTION_PATH/node_modules/@anthropic-ai/claude-code/install.cjs"
@@ -88,7 +91,7 @@ runs:
         JSON_SCHEMA: ${{ inputs.json-schema }}
       run: |
         set -euo pipefail
-        export PATH="$GITHUB_ACTION_PATH/node_modules/.bin:$PATH"
+        export PATH="$GITHUB_ACTION_PATH/node_modules/.bin:$RUNNER_TEMP/factory-search-tools:$PATH"
 
         # Keep the transcript only in the runner temp directory; stream a readable log.
         transcript="$RUNNER_TEMP/$NAME.jsonl"
@@ -112,10 +115,15 @@ runs:
 
           args=(-p --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence
                 --model "$MODEL" --max-budget-usd "$BUDGET" --output-format stream-json --verbose)
-          if [ "$PERMISSION_MODE" = default ]; then
-            args+=(--restricted --permission-mode dontAsk)
+          if [ "$PERMISSION_MODE" = bypassPermissions ]; then
+            args+=(--permission-mode bypassPermissions)
           else
-            args+=(--permission-mode "$PERMISSION_MODE")
+            args+=(--restricted)
+            if [ "$PERMISSION_MODE" = default ]; then
+              args+=(--permission-mode dontAsk)
+            else
+              args+=(--permission-mode "$PERMISSION_MODE")
+            fi
           fi
           if [ -n "$ALLOWED_TOOLS" ]; then args+=(--allowedTools "$ALLOWED_TOOLS"); fi
           if [ -n "$JSON_SCHEMA" ]; then args+=(--json-schema "$JSON_SCHEMA"); fi

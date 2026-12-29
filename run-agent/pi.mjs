@@ -47,7 +47,7 @@ writeFileSync(TRANSCRIPT, "");
 const pi = spawn("pi", args, {
   stdio: ["pipe", "pipe", "inherit"],
   detached: true, // its own process group, so a budget stop also ends any commands it started
-  env: { ...process.env, PI_SKIP_VERSION_CHECK: "1", PI_TELEMETRY: "0" },
+  env: { ...process.env, PI_SKIP_VERSION_CHECK: "1", PI_TELEMETRY: "0", PI_OFFLINE: "1" },
 });
 pi.stdin.end(prompt);
 

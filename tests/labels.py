@@ -1403,6 +1403,7 @@ def run_scenario(sc, trace):
         sh("git", "switch", "-q", "main", cwd=repo)
         sh("git", "branch", "-D", "agent/issue-39", cwd=repo)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    base_oid = subprocess.check_output(["git", "rev-parse", sc.get("base", "main")], cwd=repo, text=True).strip()
     temp = os.path.join(root, "runner")
     os.makedirs(temp)
     state_path = os.path.join(root, "state.json")
@@ -1441,7 +1442,9 @@ def run_scenario(sc, trace):
         "close_during_checks": sc.get("close_during_checks", False),
         "fail_issue_lookup_during_checks": sc.get("fail_issue_lookup_during_checks", False),
         "issue_lookup_failed": sc.get("issue_lookup_failed", False),
-        "pr": {"mergeStateStatus": "BLOCKED" if sc.get("checks_missing") else "CLEAN", "number": 40, "baseRefName": sc.get("base", "main"), "headRefName": "agent/issue-39", "headRefOid": head,
+        "pr": {"mergeStateStatus": "BLOCKED" if sc.get("checks_missing") else "CLEAN", "number": 40,
+               "baseRefName": sc.get("base", "main"), "baseRefOid": base_oid,
+               "headRefName": "agent/issue-39", "headRefOid": head,
                "state": sc.get("pr_state", "CLOSED" if sc["wf"] == "factory-implement.yml" else "OPEN"),
                "url": "https://github.com/o/sandbox/pull/40",
                "mergeable": sc.get("merge_blocked", "MERGEABLE"),
@@ -1477,7 +1480,7 @@ def run_scenario(sc, trace):
 
     with open(os.path.join(ROOT, "template/.github/workflows", sc["wf"]), encoding="utf-8") as f:
         workflow = yaml.safe_load(f)
-    (_, job), = workflow["jobs"].items()
+    jobs = workflow["jobs"]
     if "reply" in sc:
         body, login, association = sc["reply"]
         event_name, inputs = "issue_comment", {}
@@ -1505,7 +1508,8 @@ def run_scenario(sc, trace):
         "github": {"event_name": event_name, "repository": "o/sandbox", "server_url": "https://github.com", "run_id": "1",
                    "token": "fake-token", "event": event, "sha": event_sha},
         "inputs": inputs,
-        "vars": {"FACTORY_TEST_COMMAND": "true", **sc.get("vars", {})}, "secrets": sc.get("secrets", {}), "runner": {"temp": temp}, "steps": {}, "env": {},
+        "vars": {"FACTORY_TEST_COMMAND": "true", **sc.get("vars", {})}, "secrets": sc.get("secrets", {}), "runner": {"temp": temp},
+        "steps": {}, "env": {}, "needs": {},
     }
     failed = False
     ctx["funcs"] = {"success": lambda: not failed, "failure": lambda: failed, "cancelled": lambda: False, "always": lambda: True,
@@ -1521,9 +1525,16 @@ def run_scenario(sc, trace):
     activity = sc.get("action", "created" if "reply" in sc else "labeled")
     trigger = triggers.get(event_name) or {}
     subscribed = event_name in triggers and ("types" not in trigger or activity in trigger["types"])
-    if not subscribed or not truthy(evaluate(job.get("if", "true"), ctx)):
-        log.append("job skipped")
-    else:
+    job_results = {}
+    for job_name, job in jobs.items():
+        failed = False
+        ctx["steps"] = {}
+        if not subscribed or not truthy(evaluate(job.get("if", "true"), ctx)):
+            log.append(f"job {job_name} skipped")
+            outputs = {name: "" for name in job.get("outputs", {})}
+            job_results[job_name] = {"result": "skipped", "outputs": outputs, "steps": {}}
+            ctx["needs"][job_name] = job_results[job_name]
+            continue
         ctx["env"] = {k: interp(v, ctx) for k, v in job.get("env", {}).items()}
         for step in job["steps"]:
             label = step.get("name") or step.get("uses")
@@ -1602,6 +1613,10 @@ PATH=${PATH#*:} exec git "$@"
                 failed = True
             if "id" in step:
                 ctx["steps"][step["id"]] = {"outputs": outputs, "outcome": "success" if ok else "failure"}
+        outputs = {name: interp(value, ctx) for name, value in job.get("outputs", {}).items()}
+        result = "failure" if failed else "success"
+        job_results[job_name] = {"result": result, "outputs": outputs, "steps": dict(ctx["steps"])}
+        ctx["needs"][job_name] = job_results[job_name]
 
     with open(state_path) as f:
         st = json.load(f)
@@ -1618,15 +1633,20 @@ PATH=${PATH#*:} exec git "$@"
     summary = open(summary_path).read() if os.path.exists(summary_path) else ""
     test_log_path = os.path.join(temp, "tests.txt")
     test_log = open(test_log_path).read() if os.path.exists(test_log_path) else None
+    tests_job = job_results.get("tests")
+    tests_passed = (str(tests_job["result"] == "success").lower() if tests_job and tests_job["result"] != "skipped"
+                    else None)
+    workflow_failed = any(value["result"] == "failure" and name != "tests"
+                          for name, value in job_results.items())
     shutil.rmtree(root)
     result = {
         "test_log": test_log,
         "test_console": test_console,
-        "tests_passed": ctx["steps"].get("tests", {}).get("outputs", {}).get("passed"),
+        "tests_passed": tests_passed if tests_job else ctx["steps"].get("tests", {}).get("outputs", {}).get("passed"),
         "summary": summary,
         "remote_files": remote_files,
         "remote_present": remote_present,
-        "failed": failed,
+        "failed": workflow_failed,
         "publish_tokens": st.get("push_tokens", []) + [call["token"] for call in st.get("auth_calls", [])
                                                        if call["args"][:2] == ["pr", "create"]],
         "metadata_tokens": [call["token"] for call in st.get("auth_calls", []) if call["args"][:2] != ["pr", "create"]],

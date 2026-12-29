@@ -27,22 +27,18 @@ permissions:
   actions: write
 
 jobs:
-  review:
+  authorize:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent:review'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Skipped label runs must not replace a pending review in the shared PR queue.
-    concurrency:
-      group: factory-pr-${{ github.event.pull_request.number || inputs.pr }}
-      queue: max # Keep pending fixes and push handlers instead of replacing them.
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.eligible.outputs.run }}
+      head_sha: ${{ steps.eligible.outputs.head_sha }}
+      base_sha: ${{ steps.eligible.outputs.base_sha }}
     env:
       PR: ${{ github.event.pull_request.number || inputs.pr }}
-      MAX_ROUNDS: 3
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      SETUP_COMMAND: ${{ vars.FACTORY_SETUP_COMMAND }}
-      TEST_COMMAND: ${{ vars.FACTORY_TEST_COMMAND }}
-      MERGE: ${{ vars.FACTORY_MERGE }}
     steps:
       - name: Check whether the review should run
         id: eligible
@@ -63,7 +59,7 @@ jobs:
                 ;;
             esac
           fi
-          pr=$(gh pr view "$PR" --json state,labels)
+          pr=$(gh pr view "$PR" --json state,labels,headRefOid,baseRefOid)
           if [ "$(jq -r .state <<<"$pr")" != OPEN ]; then exit 0; fi
           # A push handler and a stale reviewer can both queue a replacement. The first one owns the work.
           if [ "$AUTOMATIC" = true ] && ! jq -e 'any(.labels[]; .name == "agent:review")' <<<"$pr" > /dev/null; then
@@ -86,6 +82,8 @@ jobs:
             gh pr comment "$PR" --body "⏸️ This pull request or its issue is assigned to $owners, so the factory left it alone. To hand it back, unassign them, then remove and re-add \`agent:review\`."
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "head_sha=$(jq -r .headRefOid <<<"$pr")" >> "$GITHUB_OUTPUT"
+            echo "base_sha=$(jq -r .baseRefOid <<<"$pr")" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Clear an earlier verdict
@@ -93,6 +91,126 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         # Report failure adds agent:failed back if this run fails too. An approval no longer holds once more work is asked for.
+        run: gh pr edit "$PR" --remove-label agent:failed,agent:approved --add-label agent:review
+
+      - name: Report authorization failure
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr edit "$PR" --remove-label agent:review,agent:approved --add-label agent:failed
+          gh pr comment "$PR" --body "💥 The review stage failed before it could authorize the request. [See the run]($RUN_URL). Run Factory 2 · Review from Actions with PR #$PR to retry."
+
+  tests:
+    needs: authorize
+    if: needs.authorize.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+      EXPECTED_HEAD: ${{ needs.authorize.outputs.head_sha }}
+      TRUSTED_BASE_SHA: ${{ needs.authorize.outputs.base_sha }}
+      SETUP_COMMAND: ${{ vars.FACTORY_SETUP_COMMAND }}
+      TEST_COMMAND: ${{ vars.FACTORY_TEST_COMMAND }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number || inputs.pr }}/head
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7 # the project or factory tests may need Node
+        with:
+          node-version: 22
+
+      - name: Prepare the trusted test command
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$EXPECTED_HEAD" ]; then
+            echo "::error::The pull request changed before isolated tests started"
+            exit 1
+          fi
+          git --no-replace-objects show "$TRUSTED_BASE_SHA:.github/factory/test-command.sh" > "$RUNNER_TEMP/test-command.sh"
+
+      - name: Set up the project
+        if: env.SETUP_COMMAND != ''
+        run: eval "$SETUP_COMMAND"
+
+      - name: Run the tests
+        id: tests
+        run: bash "$RUNNER_TEMP/test-command.sh" "$TEST_COMMAND" "$RUNNER_TEMP/tests.txt"
+
+      - name: Upload isolated test output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: review-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tests.txt
+          if-no-files-found: ignore
+
+  review:
+    needs: [authorize, tests]
+    if: always() && needs.authorize.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Skipped label runs must not replace a pending review in the shared PR queue.
+    concurrency:
+      group: factory-pr-${{ github.event.pull_request.number || inputs.pr }}
+      queue: max # Keep pending fixes and push handlers instead of replacing them.
+    env:
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+      MAX_ROUNDS: 3
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      EXPECTED_HEAD: ${{ needs.authorize.outputs.head_sha }}
+      TRUSTED_BASE_SHA: ${{ needs.authorize.outputs.base_sha }}
+      TESTS_PASSED: ${{ needs.tests.result == 'success' }}
+      TEST_COMMAND: ${{ vars.FACTORY_TEST_COMMAND }}
+      MERGE: ${{ vars.FACTORY_MERGE }}
+    steps:
+      - name: Check whether the review should run
+        id: eligible
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOMATIC: ${{ inputs.automatic || false }}
+          ACTOR: ${{ github.event.sender.login }}
+        run: |
+          # Recheck metadata on the fresh secret-bearing runner. The isolated test job did not run code with a token.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            permission=$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" -q .permission)
+            case "$permission" in
+              admin|maintain|write) ;;
+              *)
+                gh pr edit "$PR" --remove-label agent:review
+                gh pr comment "$PR" --body "🔒 The factory ignored the \`agent:review\` label because the labeler does not have repository write access. Ask a repository owner, maintainer or writer to review the request and re-add it."
+                exit 0
+                ;;
+            esac
+          fi
+          pr=$(gh pr view "$PR" --json state,labels)
+          if [ "$(jq -r .state <<<"$pr")" != OPEN ]; then exit 0; fi
+          if [ "$AUTOMATIC" = true ] && ! jq -e 'any(.labels[]; .name == "agent:review")' <<<"$pr" > /dev/null; then
+            exit 0
+          fi
+          issues=$(gh pr view "$PR" --json closingIssuesReferences -q '.closingIssuesReferences[].number')
+          for n in $issues; do
+            if [ "$(gh issue view "$n" --json state -q .state)" != OPEN ]; then
+              exit 0
+            fi
+          done
+          owners=$( { gh pr view "$PR" --json assignees -q '.assignees[].login'
+            for n in $issues; do gh issue view "$n" --json assignees -q '.assignees[].login'; done; } | sort -u | sed 's/^/@/' | paste -sd' ' -)
+          if [ -n "$owners" ]; then
+            gh pr comment "$PR" --body "⏸️ This pull request or its issue is assigned to $owners, so the factory left it alone. To hand it back, unassign them, then remove and re-add \`agent:review\`."
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Clear an earlier verdict
+        if: steps.eligible.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: gh pr edit "$PR" --remove-label agent:failed,agent:approved --add-label agent:review
 
       - uses: actions/checkout@v7
@@ -107,36 +225,41 @@ jobs:
         with:
           node-version: 22
 
+      - name: Download isolated test output
+        if: steps.eligible.outputs.run == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: review-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review-tests
+
       - name: Record the reviewed commit
         id: revision
         if: steps.eligible.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          base=$(gh pr view "$PR" --json baseRefName -q .baseRefName)
-          base_sha=$(git --no-replace-objects rev-parse "origin/$base^{commit}")
-          git --no-replace-objects show "$base_sha:.github/factory/test-command.sh" > "$RUNNER_TEMP/test-command.sh"
-          git --no-replace-objects show "$base_sha:.github/factory/prompt.sh" > "$RUNNER_TEMP/prompt.sh"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
-
-      - name: Set up the project
-        if: steps.eligible.outputs.run == 'true' && env.SETUP_COMMAND != ''
-        run: eval "$SETUP_COMMAND"
-
-      - name: Run the tests
-        id: tests
-        if: steps.eligible.outputs.run == 'true'
-        run: |
-          # Use the executor captured before setup ran any PR-controlled code.
-          if bash "$RUNNER_TEMP/test-command.sh" "$TEST_COMMAND" "$RUNNER_TEMP/tests.txt"; then passed=true; else passed=false; fi
-          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+          head=$(git rev-parse HEAD)
+          live=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
+          if [ "$head" != "$EXPECTED_HEAD" ] || [ "$live" != "$EXPECTED_HEAD" ]; then
+            gh pr comment "$PR" --body "The PR changed from \`$EXPECTED_HEAD\` while isolated tests ran. Discarded that test result and queued a review of the current code. [Review run]($RUN_URL)"
+            gh pr edit "$PR" --remove-label agent:approved --add-label agent:review
+            gh workflow run factory-review.yml -f pr="$PR" -f automatic=true
+            exit 0
+          fi
+          git --no-replace-objects show "$TRUSTED_BASE_SHA:.github/factory/prompt.sh" > "$RUNNER_TEMP/prompt.sh"
+          if [ -f "$RUNNER_TEMP/review-tests/tests.txt" ]; then
+            cp "$RUNNER_TEMP/review-tests/tests.txt" "$RUNNER_TEMP/tests.txt"
+          elif [ ! -f "$RUNNER_TEMP/tests.txt" ]; then
+            printf 'The isolated test log artifact was unavailable.\n' > "$RUNNER_TEMP/tests.txt"
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
 
       - name: Build the review prompt
-        if: steps.eligible.outputs.run == 'true'
+        if: steps.eligible.outputs.run == 'true' && steps.revision.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TRUSTED_BASE_SHA: ${{ steps.revision.outputs.base_sha }}
         run: |
           # Bootstrap only from the trusted base, outside the agent's checkout.
           bash "$RUNNER_TEMP/prompt.sh" review "$PR" > "$RUNNER_TEMP/prompt.md"
@@ -157,7 +280,7 @@ jobs:
 
       - name: Agent reviews the change
         id: agent
-        if: steps.eligible.outputs.run == 'true'
+        if: steps.eligible.outputs.run == 'true' && steps.revision.outputs.run == 'true'
         uses: jonbaldie/software-factory/run-agent@v1
         with:
           name: review-pr-${{ env.PR }}
@@ -177,11 +300,11 @@ jobs:
           claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
       - name: Act on the verdict
-        if: steps.eligible.outputs.run == 'true'
+        if: steps.eligible.outputs.run == 'true' && steps.revision.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REVIEW: ${{ steps.agent.outputs.structured-output }}
-          TESTS_PASSED: ${{ steps.tests.outputs.passed }}
+          TESTS_PASSED: ${{ env.TESTS_PASSED }}
           REVIEWED_SHA: ${{ steps.revision.outputs.sha }}
         run: |
           review_comments=()
