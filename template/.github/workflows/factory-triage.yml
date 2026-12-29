@@ -22,12 +22,11 @@ permissions:
 
 jobs:
   triage:
-    # A reply counts from the reporter or a maintainer: triage reads no one else's comments.
+    # Outsider replies wait for a maintainer to review and re-add needs-triage.
     if: >-
       github.event_name == 'workflow_dispatch' || github.event.label.name == 'needs-triage' ||
       (github.event_name == 'issue_comment' && contains(github.event.issue.labels.*.name, 'needs-info') &&
-      (github.event.comment.user.login == github.event.issue.user.login ||
-      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)))
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # On the job, not the workflow: every label added to an issue starts both issue workflows, and a skipped run would cancel a queued one.
@@ -42,7 +41,26 @@ jobs:
         id: assigned
         env:
           GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.event.sender.login }}
         run: |
+          # Association is not a reliable proxy for repository permission.
+          if [ "$GITHUB_EVENT_NAME" = issues ] || [ "$GITHUB_EVENT_NAME" = issue_comment ]; then
+            permission=$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" -q .permission)
+            case "$permission" in
+              admin|maintain|write) ;;
+              *)
+                if [ "$GITHUB_EVENT_NAME" = issues ]; then
+                  gh issue edit "$ISSUE" --remove-label needs-triage
+                  trigger="\`needs-triage\` label"
+                else
+                  trigger="reply"
+                fi
+                gh issue comment "$ISSUE" --body "🔒 The factory ignored the $trigger because its author does not have repository write access. Ask a repository owner, maintainer or writer to review the ticket and start triage."
+                echo "blocked=true" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
+          fi
           # An assignee owns the issue, so every later step is skipped and the labels stay as they are.
           owners=$(gh issue view "$ISSUE" --json assignees -q '.assignees[] | "@" + .login' | paste -sd' ' -)
           if [ -n "$owners" ]; then
@@ -54,14 +72,14 @@ jobs:
           fi
 
       - name: Send the reply back to triage
-        if: steps.assigned.outputs.owners == '' && github.event_name == 'issue_comment'
+        if: steps.assigned.outputs.blocked != 'true' && steps.assigned.outputs.owners == '' && github.event_name == 'issue_comment'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh issue edit "$ISSUE" --remove-label needs-info --add-label needs-triage
 
       - name: Clear an earlier failure
         id: before
-        if: steps.assigned.outputs.owners == ''
+        if: steps.assigned.outputs.blocked != 'true' && steps.assigned.outputs.owners == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -72,35 +90,33 @@ jobs:
           gh issue edit "$ISSUE" --remove-label agent:failed # Report failure adds it back if this run fails too
 
       - uses: actions/checkout@v7
-        if: steps.assigned.outputs.owners == ''
+        if: steps.assigned.outputs.blocked != 'true' && steps.assigned.outputs.owners == ''
         with:
           persist-credentials: false # keep the GitHub token out of the agent's sandbox
 
       - uses: actions/setup-node@v7 # the agent runs on Node
-        if: steps.assigned.outputs.owners == ''
+        if: steps.assigned.outputs.blocked != 'true' && steps.assigned.outputs.owners == ''
         with:
           node-version: 22
 
       - name: Build the triage prompt
-        if: steps.assigned.outputs.owners == ''
+        if: steps.assigned.outputs.blocked != 'true' && steps.assigned.outputs.owners == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # The reporter wrote the body, so reading their replies to triage's questions trusts no one new.
           reporter=$(gh issue view "$ISSUE" --json author -q .author.login)
+          bash .github/factory/prompt.sh triage "$ISSUE" "$reporter" > "$RUNNER_TEMP/prompt.md"
           {
-            cat .github/factory/triage.md
-            echo
-            gh issue view "$ISSUE" --json number,title,body,comments | jq -r --arg reporter "$reporter" -f .github/factory/ticket.jq
             echo "## Other open tickets"
             echo
             gh issue list --state open --limit 500 --json number,title \
               | jq -r --argjson n "$ISSUE" '.[] | select(.number != $n) | "- #\(.number) \(.title)"'
-          } > "$RUNNER_TEMP/prompt.md"
+          } >> "$RUNNER_TEMP/prompt.md"
 
       - name: Agent triages the ticket
         id: agent
-        if: steps.assigned.outputs.owners == ''
+        if: steps.assigned.outputs.blocked != 'true' && steps.assigned.outputs.owners == ''
         uses: jonbaldie/software-factory/run-agent@v1
         with:
           name: triage-issue-${{ env.ISSUE }}
@@ -120,7 +136,7 @@ jobs:
           claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
       - name: Act on the triage
-        if: steps.assigned.outputs.owners == ''
+        if: steps.assigned.outputs.blocked != 'true' && steps.assigned.outputs.owners == ''
         env:
           GH_TOKEN: ${{ github.token }}
           TRIAGE: ${{ steps.agent.outputs.structured-output }}

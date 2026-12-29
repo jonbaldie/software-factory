@@ -1,0 +1,11 @@
+{
+  "name": "software-factory-run-agent",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358",
+    "@earendil-works/pi-coding-agent": "1.12.0"
+  }
+}

@@ -3,6 +3,7 @@
 Usage: uv run tests/pi.py
 """
 import json, os, subprocess, sys, tempfile
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -11,6 +12,8 @@ SCHEMA = {"type": "object", "required": ["verdict"],
 
 FAKE_PI = """#!/usr/bin/env python3
 import json, os, sys
+with open(os.environ["FAKE_PI_ARGS_FILE"], "w") as f:
+    json.dump(sys.argv[1:], f)
 sys.stdin.read()
 message = {"role": "assistant", "content": [{"type": "text", "text": os.environ["FAKE_PI_TEXT"]}],
            "stopReason": "stop", "usage": {"cost": {"total": 0.01}}}
@@ -68,12 +71,22 @@ def run(text):
         with open(prompt, "w") as f:
             f.write("Answer.\n")
         transcript = os.path.join(tmp, "transcript.jsonl")
+        args_file = os.path.join(tmp, "args.json")
         env = {**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"], "FAKE_PI_TEXT": text,
+               "FAKE_PI_ARGS_FILE": args_file,
                "PROMPT_FILE": prompt, "MODEL": "fake", "BUDGET": "1", "ALLOWED_TOOLS": "",
-               "JSON_SCHEMA": json.dumps(SCHEMA), "TRANSCRIPT": transcript}
+               "JSON_SCHEMA": json.dumps(SCHEMA), "TRANSCRIPT": transcript, "RUNNER_TEMP": tmp}
         p = subprocess.run(["node", os.path.join(ROOT, "run-agent", "pi.mjs")], env=env, capture_output=True, text=True)
         if p.returncode:
             sys.exit(f"pi.mjs exited {p.returncode}:\n{p.stdout}{p.stderr}")
+        with open(args_file) as f:
+            args = json.load(f)
+        for flag in ("--no-context-files", "--no-extensions", "--no-skills", "--no-mcp", "--extension"):
+            if flag not in args:
+                sys.exit(f"pi.mjs omitted {flag}: {args}")
+        extension = args[args.index("--extension") + 1]
+        if os.path.realpath(extension) != os.path.join(ROOT, "run-agent", "workspace-only.mjs"):
+            sys.exit(f"pi.mjs loaded an unexpected extension: {extension}")
         with open(transcript) as f:
             return json.loads(f.read().splitlines()[-1])
 
@@ -87,4 +100,61 @@ for name, text, subtype, structured in SCENARIOS:
     else:
         failed += 1
         print(f"❌ {name}: expected {(subtype, structured)}, got {got}")
+
+with tempfile.TemporaryDirectory() as tmp:
+    workspace = os.path.join(tmp, "workspace")
+    outside = os.path.join(tmp, "outside")
+    os.mkdir(workspace)
+    os.mkdir(outside)
+    with open(os.path.join(workspace, "inside.txt"), "w") as f:
+        f.write("inside")
+    with open(os.path.join(outside, "secret.txt"), "w") as f:
+        f.write("secret")
+    os.symlink(outside, os.path.join(workspace, "escape"))
+    file_url_decoy = os.path.join(workspace, "file:", "proc", "self")
+    os.makedirs(file_url_decoy)
+    with open(os.path.join(file_url_decoy, "environ"), "w") as f:
+        f.write("decoy")
+    tilde_decoy = os.path.join(workspace, "~")
+    os.mkdir(tilde_decoy)
+    with open(os.path.join(tilde_decoy, "secret.txt"), "w") as f:
+        f.write("decoy")
+    module = Path(os.path.join(ROOT, "run-agent", "workspace-only.mjs")).as_uri()
+    script = f"""
+import {{ isProtectedWritePath, isWorkspacePath }} from {json.dumps(module)};
+const cases = [
+  [{json.dumps(workspace)}, "inside.txt", true],
+  [{json.dumps(workspace)}, "/proc/self/environ", false],
+  [{json.dumps(workspace)}, "../outside/secret.txt", false],
+  [{json.dumps(workspace)}, "escape/secret.txt", false],
+  [{json.dumps(workspace)}, "file:///proc/self/environ", false],
+  [{json.dumps(workspace)}, "~/secret.txt", false],
+];
+for (const [root, path, expected] of cases) {{
+  const actual = await isWorkspacePath(root, path);
+  if (actual !== expected) {{
+    console.error(`workspace boundary: ${{path}} = ${{actual}}, expected ${{expected}}`);
+    process.exit(1);
+  }}
+}}
+if (!(await isWorkspacePath({json.dumps(workspace)}, "new-file.txt", true)) ||
+    !(await isWorkspacePath({json.dumps(workspace)}, "new-directory/new-file.txt", true)) ||
+    await isWorkspacePath({json.dumps(workspace)}, "escape/new-file.txt", true)) {{
+  console.error("workspace boundary: write path handling is unsafe");
+  process.exit(1);
+}}
+for (const path of [".git/config", ".github/workflows/private.yml"]) {{
+  if (!(await isProtectedWritePath({json.dumps(workspace)}, path))) {{
+    console.error(`workspace boundary: protected path ${{path}} was allowed`);
+    process.exit(1);
+  }}
+}}
+"""
+    boundary = subprocess.run(["node", "--input-type=module", "--eval", script],
+                              capture_output=True, text=True)
+    if boundary.returncode:
+        failed += 1
+        print(f"❌ workspace read boundary: {boundary.stderr.strip()}")
+    else:
+        print("✅ workspace read boundary")
 sys.exit(1 if failed else 0)

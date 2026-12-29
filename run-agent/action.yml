@@ -1,7 +1,7 @@
 name: Run agent
 description: >
   Runs a coding agent (pi or Claude Code) headless on a prompt file. Streams a readable
-  log, writes a job summary, uploads the full transcript, and exposes the result as outputs.
+  log, writes a job summary, and exposes the result as outputs.
 
 inputs:
   name:
@@ -30,8 +30,9 @@ inputs:
     default: "1.00"
   permission-mode:
     description: >
-      claude only. bypassPermissions is fine on a throwaway runner that holds no GitHub
-      credentials. pi has no permission modes, so it always behaves like bypassPermissions.
+      claude only. "default" enables restricted read-only tools and workspace confinement;
+      bypassPermissions is for implementation on a throwaway runner with no GitHub
+      credentials. pi always behaves like bypassPermissions for write-capable stages.
     default: bypassPermissions
   allowed-tools:
     description: Comma-separated tool allowlist, in Claude Code's tool names. pi gets the same tools.
@@ -61,10 +62,17 @@ runs:
         HARNESS: ${{ inputs.harness || 'pi' }}
       run: |
         case "$HARNESS" in
-          pi) npm install --global --silent @earendil-works/pi-coding-agent@1.0.0 ;;
-          claude) npm install --global --silent @anthropic-ai/claude-code ;;
+          pi|claude) ;;
           *) echo "::error::Unknown harness '$HARNESS'. Use pi or claude."; exit 1 ;;
         esac
+        npm ci --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH"
+        if [ "$HARNESS" = pi ]; then
+          bash "$GITHUB_ACTION_PATH/install-search-tools.sh" "$RUNNER_TEMP/factory-search-tools"
+        fi
+        if [ "$HARNESS" = claude ]; then
+          # The pinned package's only required lifecycle step links its locked platform binary.
+          node "$GITHUB_ACTION_PATH/node_modules/@anthropic-ai/claude-code/install.cjs"
+        fi
 
     - name: Run the agent
       id: run
@@ -83,8 +91,9 @@ runs:
         JSON_SCHEMA: ${{ inputs.json-schema }}
       run: |
         set -euo pipefail
+        export PATH="$GITHUB_ACTION_PATH/node_modules/.bin:$RUNNER_TEMP/factory-search-tools:$PATH"
 
-        # Keep the raw transcript for the artifact; print a readable version to the log.
+        # Keep the transcript only in the runner temp directory; stream a readable log.
         transcript="$RUNNER_TEMP/$NAME.jsonl"
 
         if [ "$HARNESS" = pi ]; then
@@ -104,8 +113,18 @@ runs:
           fi
           MODEL="${MODEL:-sonnet}"
 
-          args=(-p --model "$MODEL" --max-budget-usd "$BUDGET" --permission-mode "$PERMISSION_MODE"
-                --output-format stream-json --verbose)
+          args=(-p --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence
+                --model "$MODEL" --max-budget-usd "$BUDGET" --output-format stream-json --verbose)
+          if [ "$PERMISSION_MODE" = bypassPermissions ]; then
+            args+=(--permission-mode bypassPermissions)
+          else
+            args+=(--restricted)
+            if [ "$PERMISSION_MODE" = default ]; then
+              args+=(--permission-mode dontAsk)
+            else
+              args+=(--permission-mode "$PERMISSION_MODE")
+            fi
+          fi
           if [ -n "$ALLOWED_TOOLS" ]; then args+=(--allowedTools "$ALLOWED_TOOLS"); fi
           if [ -n "$JSON_SCHEMA" ]; then args+=(--json-schema "$JSON_SCHEMA"); fi
 
@@ -123,7 +142,7 @@ runs:
         # Both harnesses end the transcript with a Claude Code-style result line.
         result_line=$(jq -c -R 'fromjson? | select(.type == "result")' "$transcript" | tail -n 1)
         if [ -z "$result_line" ]; then
-          echo "::error::The agent exited without a result. See the transcript artifact."
+          echo "::error::The agent exited without a result. See the readable action log."
           exit 1
         fi
 
@@ -157,11 +176,3 @@ runs:
           echo "::error::The agent ended with an error: $outcome"
           exit 1
         fi
-
-    - name: Upload transcript
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: transcript-${{ inputs.name }}
-        path: ${{ runner.temp }}/${{ inputs.name }}.jsonl
-        if-no-files-found: ignore
