@@ -110,7 +110,15 @@ jobs:
       - name: Record the reviewed commit
         id: revision
         if: steps.eligible.outputs.run == 'true'
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh pr view "$PR" --json baseRefName -q .baseRefName)
+          base_sha=$(git --no-replace-objects rev-parse "origin/$base^{commit}")
+          git --no-replace-objects show "$base_sha:.github/factory/test-command.sh" > "$RUNNER_TEMP/test-command.sh"
+          git --no-replace-objects show "$base_sha:.github/factory/prompt.sh" > "$RUNNER_TEMP/prompt.sh"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
 
       - name: Set up the project
         if: steps.eligible.outputs.run == 'true' && env.SETUP_COMMAND != ''
@@ -119,12 +127,8 @@ jobs:
       - name: Run the tests
         id: tests
         if: steps.eligible.outputs.run == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          base=$(gh pr view "$PR" --json baseRefName -q .baseRefName)
-          # The PR's copy is untrusted; use the same executor from its base branch.
-          git show "origin/$base:.github/factory/test-command.sh" > "$RUNNER_TEMP/test-command.sh"
+          # Use the executor captured before setup ran any PR-controlled code.
           if bash "$RUNNER_TEMP/test-command.sh" "$TEST_COMMAND" "$RUNNER_TEMP/tests.txt"; then passed=true; else passed=false; fi
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
 
@@ -132,10 +136,9 @@ jobs:
         if: steps.eligible.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TRUSTED_BASE_SHA: ${{ steps.revision.outputs.base_sha }}
         run: |
-          base=$(gh pr view "$PR" --json baseRefName -q .baseRefName)
           # Bootstrap only from the trusted base, outside the agent's checkout.
-          git show "origin/$base:.github/factory/prompt.sh" > "$RUNNER_TEMP/prompt.sh"
           bash "$RUNNER_TEMP/prompt.sh" review "$PR" > "$RUNNER_TEMP/prompt.md"
           {
             echo "## Pull request description"
@@ -144,7 +147,7 @@ jobs:
             echo
             echo "## The diff"
             echo '````diff'
-            git diff "origin/$base...HEAD"
+            git --no-replace-objects diff "$TRUSTED_BASE_SHA...HEAD"
             echo '````'
             echo "## Test output"
             echo '````'

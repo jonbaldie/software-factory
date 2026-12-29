@@ -15,8 +15,9 @@ permissions:
 jobs:
   invalidate:
     if: >-
-      contains(github.event.pull_request.labels.*.name, 'agent:approved') ||
-      contains(github.event.pull_request.labels.*.name, 'agent:review')
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (contains(github.event.pull_request.labels.*.name, 'agent:approved') ||
+      contains(github.event.pull_request.labels.*.name, 'agent:review'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
@@ -26,6 +27,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
+      PREVIOUS_HEAD: ${{ github.event.before }}
     steps:
       - name: Invalidate approval and request a review
         run: |
@@ -43,6 +45,20 @@ jobs:
             (.body // "" | contains("Reviewed commit: `" + $head + "`"))
           ' <<<"$pr" > /dev/null; then
             exit 0
+          fi
+          # A stale or user-added approval must not authorize review of arbitrary future commits.
+          if jq -e 'any(.labels[]; .name == "agent:approved")' <<<"$pr" > /dev/null &&
+            ! jq -e --arg previous "$PREVIOUS_HEAD" '
+              any(.comments[];
+                .author.login == "github-actions" and
+                (.body | startswith("<!-- factory:review approve -->")) and
+                (.body | contains("Reviewed commit: `" + $previous + "`")))
+            ' <<<"$pr" > /dev/null; then
+            gh pr edit "$PR" --remove-label agent:approved
+            gh pr comment "$PR" --body "🔒 The factory ignored a push handler for an approval that was not bound to the exact pre-push commit. A writer, maintainer or admin must request review with \`agent:review\` after reviewing the change."
+            if ! gh pr view "$PR" --json labels -q 'any(.labels[]; .name == "agent:review")' | grep -qx true; then
+              exit 0
+            fi
           fi
           gh pr edit "$PR" --remove-label agent:approved --add-label agent:review
           # GITHUB_TOKEN label changes do not start the reviewer; dispatch it explicitly.

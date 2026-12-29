@@ -7,6 +7,7 @@
 // set it asks for a JSON block and checks the one it gets back.
 import { spawn } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const { PROMPT_FILE, MODEL, BUDGET, ALLOWED_TOOLS, JSON_SCHEMA, TRANSCRIPT } = process.env;
 const budget = Number(BUDGET);
@@ -27,9 +28,15 @@ if (schema) {
   ].join("\n");
 }
 
-// --no-approve ignores project-local pi config (.pi/extensions and so on), so a
-// PR under review can't load code into the agent.
-const args = ["--print", "--mode", "json", "--no-session", "--no-approve", "--model", MODEL];
+// Use only the action-owned extension and context. Project files are read through
+// the prompt, not loaded as agent configuration from an untrusted PR checkout.
+const extension = fileURLToPath(new URL("./workspace-only.mjs", import.meta.url));
+const agentDir = `${process.env.RUNNER_TEMP}/pi-agent`;
+const args = [
+  "--print", "--mode", "json", "--no-session", "--no-approve", "--no-context-files",
+  "--no-extensions", "--no-skills", "--no-mcp", "--agent-dir", agentDir,
+  "--extension", extension, "--model", MODEL,
+];
 if (ALLOWED_TOOLS) {
   // The workflows use Claude Code's tool names. pi calls Glob `find`.
   const tools = ALLOWED_TOOLS.split(",").map((t) => (t.trim() === "Glob" ? "find" : t.trim().toLowerCase()));

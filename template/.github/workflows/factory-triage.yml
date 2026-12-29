@@ -106,15 +106,13 @@ jobs:
         run: |
           # The reporter wrote the body, so reading their replies to triage's questions trusts no one new.
           reporter=$(gh issue view "$ISSUE" --json author -q .author.login)
+          bash .github/factory/prompt.sh triage "$ISSUE" "$reporter" > "$RUNNER_TEMP/prompt.md"
           {
-            cat .github/factory/triage.md
-            echo
-            gh issue view "$ISSUE" --json number,title,body,comments | jq -r --arg reporter "$reporter" -f .github/factory/ticket.jq
             echo "## Other open tickets"
             echo
             gh issue list --state open --limit 500 --json number,title \
               | jq -r --argjson n "$ISSUE" '.[] | select(.number != $n) | "- #\(.number) \(.title)"'
-          } > "$RUNNER_TEMP/prompt.md"
+          } >> "$RUNNER_TEMP/prompt.md"
 
       - name: Agent triages the ticket
         id: agent

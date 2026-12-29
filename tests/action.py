@@ -17,6 +17,8 @@ with open(os.path.join(ROOT, "run-agent", "package.json"), encoding="utf-8") as 
     package = json.load(f)
 with open(os.path.join(ROOT, "run-agent", "package-lock.json"), encoding="utf-8") as f:
     lock = json.load(f)
+with open(os.path.join(ROOT, "run-agent", "pi.mjs"), encoding="utf-8") as f:
+    pi = f.read()
 
 steps = action["runs"]["steps"]
 install = next(step for step in steps if step.get("name", "").startswith("Install "))
@@ -44,6 +46,15 @@ if "node_modules/.bin:$PATH" not in run["run"]:
     problems.append("agent execution is not restricted to the locked local binaries")
 if any("upload-artifact@" in step.get("uses", "") for step in steps):
     problems.append("action uploads the raw agent transcript")
+for flag in ("--no-context-files", "--no-extensions", "--no-skills", "--no-mcp", "--extension"):
+    if flag not in pi:
+        problems.append(f"pi invocation omits {flag}")
+if "workspace-only.mjs" not in pi or not os.path.isfile(os.path.join(ROOT, "run-agent", "workspace-only.mjs")):
+    problems.append("pi invocation does not load the workspace read boundary")
+for flag in ("--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
+             "--restricted", "--permission-mode dontAsk"):
+    if flag not in run["run"]:
+        problems.append(f"Claude invocation omits {flag}")
 
 for problem in problems:
     print(f"FAIL {problem}")

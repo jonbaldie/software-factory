@@ -1335,7 +1335,7 @@
  "dispatches": [
   {
    "site": "template/.github/workflows/factory-triage.yml",
-   "line": 176,
+   "line": 174,
    "target": "factory-implement.yml"
   },
   {
@@ -1345,32 +1345,32 @@
   },
   {
    "site": "template/.github/workflows/factory-review.yml",
-   "line": 201,
+   "line": 204,
    "target": "factory-review.yml"
   },
   {
    "site": "template/.github/workflows/factory-review.yml",
-   "line": 316,
+   "line": 319,
    "target": "factory-fix.yml"
   },
   {
    "site": "template/.github/workflows/factory-review.yml",
-   "line": 333,
+   "line": 336,
    "target": "factory-fix.yml"
   },
   {
    "site": "template/.github/workflows/factory-fix.yml",
-   "line": 218,
+   "line": 221,
    "target": "factory-fix.yml"
   },
   {
    "site": "template/.github/workflows/factory-fix.yml",
-   "line": 274,
+   "line": 277,
    "target": "factory-review.yml"
   },
   {
    "site": "template/.github/workflows/factory-review-push.yml",
-   "line": 49,
+   "line": 65,
    "target": "factory-review.yml"
   },
   {

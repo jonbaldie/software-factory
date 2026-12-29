@@ -30,8 +30,9 @@ inputs:
     default: "1.00"
   permission-mode:
     description: >
-      claude only. bypassPermissions is fine on a throwaway runner that holds no GitHub
-      credentials. pi has no permission modes, so it always behaves like bypassPermissions.
+      claude only. "default" enables restricted read-only tools and workspace confinement;
+      bypassPermissions is for implementation on a throwaway runner with no GitHub
+      credentials. pi always behaves like bypassPermissions for write-capable stages.
     default: bypassPermissions
   allowed-tools:
     description: Comma-separated tool allowlist, in Claude Code's tool names. pi gets the same tools.
@@ -109,8 +110,13 @@ runs:
           fi
           MODEL="${MODEL:-sonnet}"
 
-          args=(-p --model "$MODEL" --max-budget-usd "$BUDGET" --permission-mode "$PERMISSION_MODE"
-                --output-format stream-json --verbose)
+          args=(-p --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence
+                --model "$MODEL" --max-budget-usd "$BUDGET" --output-format stream-json --verbose)
+          if [ "$PERMISSION_MODE" = default ]; then
+            args+=(--restricted --permission-mode dontAsk)
+          else
+            args+=(--permission-mode "$PERMISSION_MODE")
+          fi
           if [ -n "$ALLOWED_TOOLS" ]; then args+=(--allowedTools "$ALLOWED_TOOLS"); fi
           if [ -n "$JSON_SCHEMA" ]; then args+=(--json-schema "$JSON_SCHEMA"); fi
 

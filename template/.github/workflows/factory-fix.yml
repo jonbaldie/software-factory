@@ -116,6 +116,8 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          base_sha=$(git --no-replace-objects rev-parse "origin/$BASE^{commit}")
+          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
           # A pull_request merge SHA can include unmerged PR content; the default branch cannot.
           guard_sha=$(git --no-replace-objects rev-parse "refs/remotes/origin/$DEFAULT_BRANCH^{commit}")
           echo "guard_sha=$guard_sha" >> "$GITHUB_OUTPUT"
@@ -143,9 +145,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ steps.pr.outputs.base }}
+          TRUSTED_BASE_SHA: ${{ steps.revision.outputs.base_sha }}
         run: |
           # Bootstrap only from the trusted base, outside the agent's checkout.
-          git show "origin/$BASE:.github/factory/prompt.sh" > "$RUNNER_TEMP/prompt.sh"
+          git --no-replace-objects show "$TRUSTED_BASE_SHA:.github/factory/prompt.sh" > "$RUNNER_TEMP/prompt.sh"
           bash "$RUNNER_TEMP/prompt.sh" fix "$PR" > "$RUNNER_TEMP/prompt.md"
           {
             printf '\n## Current PR description\n\n'
